@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Struktur Geologi &amp; Mineralisasi</title>
+<meta name="description" content="Atlas interaktif 3D: struktur geologi sebagai pengontrol mineralisasi hidrotermal / Interactive 3D atlas: structural geology as a control on hydrothermal mineralization.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#16242c;--muted:#566872;--line:#dbe1e3;--bg:#f4f5f2;--card:#fff;--brand:#1d4e5f;--brand2:#2b6d80;--soft:#e8f0f1;--s1:#d23c3c;--s2:#e39410;--s3:#2b76c6;--gold:#e8ad06;--fa:#13817a;--fb:#5b55b6}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 'Segoe UI',system-ui,-apple-system,Arial,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit;background:#fff;border:1px solid var(--line);border-radius:9px;font-weight:600;font-size:13px;padding:8px 12px;display:inline-flex;align-items:center;gap:7px;transition:background .15s}
+button:hover:not(:disabled){background:#eef4f4}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,a:focus-visible,canvas:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d58a13;outline-offset:2px}
+button svg{width:16px;height:16px;flex:none}
+a{color:var(--brand2);text-underline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,2.5vw,36px);letter-spacing:-.03em;line-height:1.15;font-weight:700}
+h2{font-size:clamp(22px,1.9vw,30px);letter-spacing:-.03em;line-height:1.15}
+h3{font-size:17px;line-height:1.35;letter-spacing:-.01em}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:750;color:var(--brand2);line-height:1.4}
+.wrap{width:min(1460px,95%);margin:auto;padding:22px 0 34px}
+header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:50px;height:50px;flex:none}
+.byline{font-size:12px;color:var(--muted);margin-top:3px}
+.hdr-tools{display:flex;gap:8px;align-items:center}
+.lang{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.lang button{border:0;border-radius:0;padding:8px 11px}
+.lang button.on{background:var(--brand);color:#fff}
+nav{display:flex;gap:2px;border:1px solid var(--line);border-radius:13px;background:#fff;margin:20px 0 14px;padding:5px;overflow:auto}
+nav button{border:0;background:none;flex:1 0 auto;white-space:nowrap;padding:9px 10px;font-size:13px;gap:7px;border-radius:9px}
+nav button .n{font:700 11px ui-monospace,monospace;color:#7a8f96}
+nav button.active{background:var(--brand);color:#fff}
+nav button.active .n{color:#a9d6e2}
+nav button .soon{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#eef1ef;color:#7a8a8f;border-radius:20px;padding:2px 7px}
+.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(330px,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.view{display:flex;flex-direction:column;min-width:0}
+.viewport{position:relative;min-height:clamp(470px,37vw,610px);flex:1;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#fbfcfb,#e6ecec);}
+.viewport:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9fb6b840 .9px,transparent 1px);background-size:18px 18px;z-index:-1}
+#scene{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#scene:active{cursor:grabbing}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#pins{position:absolute;inset:0;pointer-events:none;z-index:3}
+.pin{position:absolute;pointer-events:auto;font-size:12px;font-weight:650;padding:4px 10px 4px 4px;gap:6px;background:#fffffff5;border-radius:24px;border:1px solid #fff;box-shadow:0 2px 8px #12303a33;white-space:nowrap}
+.pin b{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#dde9ea;font-size:12px;color:#1d4e5f}
+.pin.sel{background:var(--brand);color:#fff}
+.pin.sel b{background:#ffd479;color:#3a2a07}
+.topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:4;flex-wrap:wrap}
+.topbar>*{pointer-events:auto}
+.seg{display:flex;gap:2px;background:#fffffff2;border:1px solid #cfdcdc;border-radius:10px;padding:4px;box-shadow:0 2px 6px #18404a12}
+.seg button{border:0;background:transparent;font-size:12px;padding:7px 10px;border-radius:7px}
+.seg button.on{background:var(--brand);color:#fff}
+.seg .lbl{font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#6c8086;align-self:center;padding:0 6px}
+.zoom{position:absolute;right:12px;bottom:44px;display:grid;gap:4px;z-index:4}
+.zoom button{padding:7px}
+.under{position:absolute;left:14px;right:14px;bottom:10px;display:flex;justify-content:space-between;font-size:12px;color:#4d6269;pointer-events:none;z-index:4;gap:10px}
+.under span{display:flex;gap:6px;align-items:center}
+.under svg{width:15px;height:15px}
+.settings{display:flex;flex-wrap:wrap;gap:12px 24px;padding:13px 18px;border-top:1px solid var(--line);align-items:center}
+.ctrl{display:flex;align-items:center;gap:9px;font-size:12px;flex:1 1 260px;white-space:nowrap}
+.ctrl b{font-size:13px}
+.ctrl input{flex:1;min-width:60px;accent-color:var(--brand)}
+.ctrl output{font:700 12px ui-monospace,monospace;color:var(--brand);text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:11px 18px;border-top:1px solid #e9eeee;align-items:center;font-size:12px}
+.chips .t{font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:#6c8086;margin-right:4px}
+.chip{border-radius:20px;padding:5px 11px 5px 8px;font-size:12px;gap:6px}
+.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.chip[aria-pressed=false]{opacity:.5;background:#f3f5f4}
+.story{padding:clamp(18px,1.6vw,26px);display:flex;flex-direction:column;gap:14px}
+.story p{color:#34494f}
+.regime{border-left:4px solid var(--brand2);background:#f1f6f6;border-radius:0 10px 10px 0;padding:10px 13px;font-size:13.5px;color:#2b434a}
+.regime b{color:var(--ink)}
+.focus{background:#f3f5f1;border-radius:12px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.nums{display:flex;gap:6px}
+.nums button{width:27px;height:27px;padding:0;border-radius:50%;justify-content:center;border:0;background:#dfe7e6;font-size:12px}
+.nums button.on{background:var(--brand);color:#fff}
+.focus h3{margin:9px 0 3px}
+.focus p{font-size:14px}
+.net{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;margin-top:12px}
+#stereo{width:132px;height:132px}
+.ro{font-size:12px;width:100%;border-collapse:collapse}
+.ro td{padding:3px 0;border-bottom:1px dashed #d7dfdd}
+.ro td:last-child{text-align:right;font:600 12px ui-monospace,monospace;white-space:nowrap;padding-left:6px}
+.ro i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.netcap{font-size:11px;color:var(--muted);margin-top:6px}
+.foot{margin-top:auto;display:flex;gap:8px}
+.foot .primary{flex:1;justify-content:center;background:var(--brand);color:#fff;border-color:transparent;padding:11px}
+.foot .primary:disabled{opacity:.6}
+.caption{font-size:12px;color:var(--muted);margin:10px 3px 18px}
+.learn{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:14px}
+.explain{padding:21px 23px}
+.explain h3{font-size:19px;margin:7px 0 8px}
+.explain p{color:#34494f}
+.explain p+p{margin-top:9px}
+.cite{border:0;background:none;padding:0 2px;font-size:12px;font-weight:700;color:var(--brand2);text-decoration:underline;display:inline}
+details.card{margin-top:12px}
+summary{cursor:pointer;font-weight:650;padding:16px 21px}
+details[open] summary{border-bottom:1px solid var(--line)}
+.content{padding:18px 22px}
+.content p+p{margin-top:10px}
+dl.gloss{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:8px 18px;margin:0}
+dl.gloss dt{font-weight:700}
+dl.gloss dd{margin:0;color:#34494f}
+#refs ol{margin:0;padding-left:22px}
+#refs li{margin:0 0 12px;padding:4px 6px;border-radius:6px}
+#refs li.hl{background:#fff3cf}
+#refs .note{font-size:12.5px;color:var(--muted)}
+.tag{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;border-radius:20px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.tag.main{background:#dff0ec;color:#0f6b58}
+.tag.sup{background:#eceaf6;color:#4c45a0}
+dialog{border:1px solid #cfdbd8;border-radius:16px;width:min(680px,94%);padding:0;color:inherit;max-height:85vh}
+dialog::backdrop{background:#0f2a3290;backdrop-filter:blur(3px)}
+dialog .row{position:sticky;top:0;background:#fff;padding:15px 19px;border-bottom:1px solid var(--line)}
+dialog h2{font-size:21px}
+dialog p+p{margin-top:11px}
+footer{margin-top:22px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1060px){.layout{grid-template-columns:minmax(0,1.7fr) 320px;gap:10px}.net{grid-template-columns:1fr}#stereo{width:150px;height:150px;margin:auto}}
+@media(max-width:860px){.layout,.learn{grid-template-columns:1fr}.viewport{min-height:clamp(420px,72vw,540px)}dl.gloss{grid-template-columns:1fr}dl.gloss dd{margin-bottom:8px}}
+@media(max-width:600px){.ctrl{flex-wrap:wrap}.ctrl output{width:100%;font-size:11px}.logo{display:none}.wrap{width:96%;padding-top:14px}.seg button{padding:6px 7px;font-size:11px}.seg .lbl{display:none}.pin{font-size:10.5px;padding:3px 7px 3px 3px}.pin b{width:18px;height:18px;font-size:10px}.under span+span{display:none}.zoom{bottom:34px;right:8px}.topbar{left:7px;right:7px;top:7px}.settings,.chips{padding:10px 12px}.explain,.content{padding:15px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+ <div class="brand">
+  <svg class="logo" viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20 30 8l22 12v22L30 54 8 42Z" fill="#e8eeee" stroke="#1d4e5f" stroke-width="2"/><path d="M8 20 30 32 52 20M30 32v22" fill="none" stroke="#1d4e5f" stroke-width="1.6"/><path d="M14 44 40 14" stroke="#13817a" stroke-width="3"/><path d="M20 16 46 44" stroke="#5b55b6" stroke-width="3"/><circle cx="30" cy="29" r="3.2" fill="#e8ad06"/></svg>
+  <div><div class="kicker" data-t="kicker"></div><h1 data-t="h1"></h1><div class="byline" data-t="byline"></div></div>
+ </div>
+ <div class="hdr-tools">
+  <div class="lang" role="group" aria-label="Language / Bahasa"><button data-lang="id">ID</button><button data-lang="en">EN</button></div>
+  <button id="helpBtn"><i data-icon="help"></i><span data-t="help"></span></button>
+  <button id="refBtn"><i data-icon="book"></i><span data-t="refs"></span></button>
+ </div>
+</header>
+
+<nav id="nav" aria-label="Tabs"></nav>
+
+<div class="layout">
+ <section class="card view">
+  <div class="viewport" id="viewport">
+   <canvas id="scene" tabindex="0"></canvas>
+   <svg id="overlay" aria-hidden="true"></svg>
+   <div id="pins"></div>
+   <div class="topbar">
+    <div class="seg" id="regimes" role="group"><span class="lbl" data-t="regimeLbl"></span></div>
+    <div class="seg" id="views" role="group"></div>
+   </div>
+   <div class="zoom"><button id="zin" data-ta="zoomIn"><i data-icon="plus"></i></button><button id="zout" data-ta="zoomOut"><i data-icon="minus"></i></button><button id="reset" data-ta="reset"><i data-icon="reset"></i></button></div>
+   <div class="under"><span id="hint"></span><span data-t="scaleNote"></span></div>
+  </div>
+  <div class="settings">
+   <label class="ctrl"><b data-t="mu"></b><input type="range" id="mu" min="0.5" max="1" step="0.01" value="0.6"><output id="muOut"></output></label>
+   <label class="ctrl"><b data-t="azi"></b><input type="range" id="azi" min="0" max="179" step="1" value="0"><output id="aziOut"></output></label>
+  </div>
+  <div class="chips" id="layers"><span class="t" data-t="layers"></span></div>
+ </section>
+
+ <aside class="card story">
+  <div><div class="kicker" id="tabKicker"></div><h2 id="tabTitle"></h2></div>
+  <p id="tabLead"></p>
+  <div class="regime" id="regimeNote" aria-live="polite"></div>
+  <section class="focus">
+   <div class="row"><span class="kicker" data-t="obs"></span><div class="nums" id="nums"></div></div>
+   <div aria-live="polite"><h3 id="pinTitle"></h3><p id="pinText"></p></div>
+   <div class="net">
+    <canvas id="stereo" aria-label="Stereonet"></canvas>
+    <div><table class="ro" id="readout"></table><div class="netcap" data-t="netcap"></div></div>
+   </div>
+  </section>
+  <div class="foot"><button id="nextBtn" class="primary" disabled></button></div>
+ </aside>
+</div>
+<p class="caption" data-t="caption"></p>
+
+<div class="learn">
+ <section class="card explain" id="evidence"></section>
+ <section class="card explain" id="howto"></section>
+</div>
+
+<details class="card"><summary data-t="glossTitle"></summary><div class="content"><dl class="gloss" id="gloss"></dl></div></details>
+<details class="card"><summary data-t="limitsTitle"></summary><div class="content" id="limits"></div></details>
+<details class="card" id="refs" open><summary data-t="refsTitle"></summary><div class="content"><p class="note" data-t="refsNote" style="margin-bottom:12px"></p><ol id="refList"></ol></div></details>
+
+<footer><span data-t="footL"></span><span data-t="footR"></span></footer>
+</main>
+
+<dialog id="modal"><div class="row"><h2 id="mTitle"></h2><button id="mClose" data-ta="close"><i data-icon="close"></i></button></div><div class="content" id="mBody"></div></dialog>
+
+<script>
+(()=>{
+'use strict';
+/* ============ ICONS ============ */
+const P={help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 2.8Q12 12 12 14M12 17h.1',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',plus:'M4 12h16M12 4v16',minus:'M4 12h16',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',close:'M5 5l14 14M5 19 19 5',move:'M3 12h18M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4',cube:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10',map:'M3 3h18v18H3ZM8 3C18 9 2 13 14 21',cross:'M2 6h20v12H2ZM6 18 18 6M6 6l12 12',right:'M4 12h16m-7-7 7 7-7 7'};
+const icon=k=>'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
+const $=id=>document.getElementById(id);
+
+/* ============ REFERENCES ============ */
+const REFS=[
+ {a:'Rowland, J.V., and Rhys, D.A. (eds.), 2020',t:'Applied Structural Geology of Ore-Forming Hydrothermal Systems',s:'Reviews in Economic Geology, v. 21. Society of Economic Geologists. ISBN 978-1-629495-79-8 (PDF).',u:'',main:1},
+ {a:'Blenkinsop, T.G., Oliver, N.H.S., Dirks, P.G.H.M., Nugus, M., Tripp, G., and Sanislav, I., 2020',t:'Structural geology applied to the evaluation of hydrothermal gold deposits',s:'Reviews in Economic Geology, v. 21, ch. 1, p. 1–23.',u:'https://doi.org/10.5382/rev.21.01',main:1},
+ {a:'Cox, S.F., 2020',t:'The dynamics of permeability enhancement and fluid flow in overpressured, fracture-controlled hydrothermal systems',s:'Reviews in Economic Geology, v. 21, ch. 2, p. 25–82.',u:'https://doi.org/10.5382/rev.21.02',main:1},
+ {a:'Rhys, D.A., Lewis, P.D., and Rowland, J.V., 2020',t:'Structural controls on ore localization in epithermal gold-silver deposits: A mineral systems approach',s:'Reviews in Economic Geology, v. 21, ch. 3, p. 83–145.',u:'https://doi.org/10.5382/rev.21.03',main:1},
+ {a:'Blenkinsop, T.G., Rowland, J., and Baker, T., 2020',t:'Mechanical regimes of hydrothermal gold mineralization',s:'Reviews in Economic Geology, v. 21, ch. 6, p. 205–214.',u:'https://doi.org/10.5382/rev.21.06',main:1},
+ {a:'Anderson, E.M., 1905',t:'The dynamics of faulting',s:'Transactions of the Edinburgh Geological Society, v. 8, p. 387–402.',u:'https://doi.org/10.1144/transed.8.3.387',main:0},
+ {a:'Anderson, E.M., 1951',t:'The Dynamics of Faulting and Dyke Formation, 2nd ed.',s:'Edinburgh, Oliver and Boyd, 206 p.',u:'',main:0},
+ {a:'Byerlee, J.D., 1978',t:'Friction of rocks',s:'Pure and Applied Geophysics, v. 116, p. 615–626.',u:'https://doi.org/10.1007/BF00876528',main:0},
+ {a:'Secor, D.T., 1965',t:'Role of fluid pressure in jointing',s:'American Journal of Science, v. 263, p. 633–646.',u:'https://doi.org/10.2475/ajs.263.8.633',main:0},
+ {a:'Healy, D., Blenkinsop, T.G., Timms, N.E., Meredith, P.G., Mitchell, T.M., and Cooke, M.L., 2015',t:'Polymodal faulting: Time for a new angle on shear failure',s:'Journal of Structural Geology, v. 80, p. 57–71.',u:'https://doi.org/10.1016/j.jsg.2015.08.013',main:0}
+];
+
+/* ============ TEXT (ID / EN) ============ */
+const TABS=[
+ {id:['Dari tegasan ke retakan','From stress to fractures'],live:1},
+ {id:['Kapan batuan pecah?','When does rock fail?']},
+ {id:['Siklus fault-valve','The fault-valve cycle']},
+ {id:['Di mana ore shoot terbentuk','Where ore shoots form']},
+ {id:['Satu busur, banyak deposit','One arc, many deposits']},
+ {id:['Dari inti bor ke model 3D','From drill core to 3-D model']}
+];
+const TX={
+id:{
+ kicker:'Atlas interaktif 3D · Struktur geologi & mineralisasi',h1:'Dari tegasan ke ore shoot',byline:'Disusun oleh Muhammad Burhanudin, S.T., MAusIMM, CP (ASM) · Sumber utama: Rowland & Rhys (eds.), 2020',
+ help:'Panduan',refs:'Referensi',soon:'segera',regimeLbl:'Rezim',zoomIn:'Perbesar',zoomOut:'Perkecil',reset:'Atur ulang tampilan',close:'Tutup',
+ scaleNote:'Model konseptual · batuan homogen · tanpa skala',mu:'Koefisien gesek μ',azi:'Azimut σHmax',layers:'Lapisan',obs:'Titik pengamatan',
+ netcap:'Stereonet luas-sama, belahan bawah. Orientasi ditulis kemiringan → arah kemiringan (bidang) atau penunjaman → arah (garis).',
+ caption:'Blok ini adalah batuan homogen dan isotropik di kerak dangkal. Panjang panah hanya menunjukkan urutan besar tegasan (σ1 > σ2 > σ3), bukan nilai sebenarnya. Sudut θ dihitung dari μ dengan rumus θ = ½·arctan(1/μ).',
+ glossTitle:'Istilah kunci',limitsTitle:'Batas interpretasi model ini',refsTitle:'Referensi',
+ refsNote:'Nomor dalam teks merujuk ke daftar ini. Label "utama" = buku sumber utama; "pendukung" = makalah klasik yang dirujuk oleh buku tersebut.',
+ main:'utama',sup:'pendukung',
+ footL:'Atlas Struktur Geologi & Mineralisasi · Tab 1 dari 6',footR:'Model pembelajaran, bukan pengganti pemetaan, pengukuran, dan analisis data lapangan.',
+ views:['3D','Atas','Penampang ⟂ σ2'],regimes:['Normal','Geser','Naik'],
+ layerNames:['Sesar konjugat','Vein ekstensi','Perpotongan ∥ σ2','Panah tegasan'],
+ hint3d:'Seret untuk memutar · pilih nomor',hintTop:'Tampak atas (utara ke atas)',hintSec:'Melihat searah σ2: pola X sesar konjugat',
+ faultA:'Sesar A',faultB:'Sesar B',vein:'Vein ekstensi',inter:'Perpotongan',next:'Berikutnya: Kapan batuan pecah? (segera)',
+ lineTxt:'∥ σ2 · arah ore shoot'
+},
+en:{
+ kicker:'Interactive 3-D atlas · Structural geology & mineralization',h1:'From stress to ore shoot',byline:'Compiled by Muhammad Burhanudin, S.T., MAusIMM, CP (ASM) · Main source: Rowland & Rhys (eds.), 2020',
+ help:'Guide',refs:'References',soon:'soon',regimeLbl:'Regime',zoomIn:'Zoom in',zoomOut:'Zoom out',reset:'Reset view',close:'Close',
+ scaleNote:'Conceptual model · homogeneous rock · not to scale',mu:'Friction coefficient μ',azi:'σHmax azimuth',layers:'Layers',obs:'Observation points',
+ netcap:'Equal-area stereonet, lower hemisphere. Planes are given as dip → dip direction, lines as plunge → trend.',
+ caption:'The block is homogeneous, isotropic rock in the shallow crust. Arrow length only shows the order of stress magnitude (σ1 > σ2 > σ3), not actual values. The angle θ is calculated from μ as θ = ½·arctan(1/μ).',
+ glossTitle:'Key terms',limitsTitle:'Limits of this model',refsTitle:'References',
+ refsNote:'Numbers in the text point to this list. "Main" = the primary source volume; "supporting" = classic papers cited by that volume.',
+ main:'main',sup:'supporting',
+ footL:'Structural Geology & Mineralization Atlas · Tab 1 of 6',footR:'A teaching model, not a substitute for mapping, measurement and analysis of field data.',
+ views:['3-D','Top','Section ⟂ σ2'],regimes:['Normal','Strike-slip','Thrust'],
+ layerNames:['Conjugate faults','Extension veins','Intersection ∥ σ2','Stress arrows'],
+ hint3d:'Drag to rotate · pick a number',hintTop:'Map view (north up)',hintSec:'Looking along σ2: the X of conjugate faults',
+ faultA:'Fault A',faultB:'Fault B',vein:'Extension vein',inter:'Intersection',next:'Next: When does rock fail? (soon)',
+ lineTxt:'∥ σ2 · ore-shoot direction'
+}};
+
+const C1={
+id:{
+ kicker:'01 · Dasar mekanika',title:'Dari tegasan ke retakan',
+ lead:'Setiap titik di kerak bumi ditekan dari tiga arah yang saling tegak lurus: σ1 (terbesar), σ2 (menengah), dan σ3 (terkecil). Arah ketiganya menentukan retakan apa yang terbentuk, dan retakan itulah jalur fluida pembawa bijih.',
+ regimes:[
+  d=>'<b>Rezim normal:</b> σ1 tegak. Sesar miring sekitar '+d+'° dan bergerak turun; vein ekstensi tegak. Bersama rezim geser, rezim ini paling umum untuk endapan epitermal. <button class="cite" data-ref="4">[4]</button>',
+  d=>'<b>Rezim geser (strike-slip):</b> σ2 tegak. Sesar tegak dengan gerak mendatar; vein ekstensi juga tegak. Garis perpotongannya tegak, jadi ore shoot cenderung berbentuk pipa tegak. <button class="cite" data-ref="4">[4]</button>',
+  d=>'<b>Rezim naik (thrust):</b> σ3 tegak. Sesar miring landai sekitar '+d+'°; vein ekstensi mendatar dan hanya bisa terbuka bila tekanan fluida melebihi beban batuan di atasnya. Jarang pada epitermal, umum pada emas orogenik yang terbentuk lebih dalam. <button class="cite" data-ref="4">[4]</button>'],
+ pins:[
+  ['Sesar konjugat','Dua sesar, satu medan tegasan','Pada batuan homogen, sesar terbentuk berpasangan. Masing-masing membentuk sudut θ terhadap σ1, dan σ1 membelah dua sudut lancip di antara keduanya. Besar θ bergantung pada koefisien gesek dalam μ: untuk μ 0,5–1,0 nilainya kira-kira 23–32°. Geser μ untuk melihat sudutnya berubah. [3][4][8]'],
+  ['Vein ekstensi','Retakan yang membuka ke arah σ3','Retakan tarik membuka searah σ3. Akibatnya bidangnya tegak lurus σ3 dan memuat σ1 serta σ2. Retakan ini hanya terbuka bila tekanan fluida melampaui σ3 ditambah kuat tarik batuan, sehingga vein ekstensi adalah jejak langsung tekanan fluida tinggi. [3][4][9]'],
+  ['Perpotongan ∥ σ2','Petunjuk arah ore shoot','Kedua sesar dan vein ekstensi berpotongan sejajar σ2, tegak lurus arah gerak sesar. Di sepanjang garis ini permeabilitas struktur paling tinggi. Karena itu ore shoot sering memanjang searah σ2: landai pada sesar normal dan naik, tegak pada sesar geser. [3][4]']],
+ ev:['Model Anderson: titik awal yang kuat, bukan jawaban akhir','Anderson mengandaikan salah satu tegasan utama selalu tegak, karena permukaan bumi tidak menahan geser. Dari situ lahir tiga rezim: normal, geser, dan naik [6][7]. Rhys dkk. memakai model ini untuk menilai tatanan struktur dan meramalkan ore shoot pada deposit yang kontrol strukturnya sederhana [4].','Namun alam jarang sesederhana itu. Jaringan sesar sering polimodal, yaitu empat arah atau lebih yang aktif bersamaan [2][10]. Sesar lama bisa aktif kembali. Rasio tegasan φ = (σ2−σ3)/(σ1−σ3) dapat menggeser arah slip pada satu sesar hingga 90° [5]. Ironisnya, penyimpangan dari model ideal inilah yang sering menghasilkan zona paling retak dan permeabel, dan menjadi lokasi ore shoot [4].'],
+ how:['Cara membaca blok ini','Pilih rezim di kiri atas, lalu perhatikan bagaimana sesar dan vein berubah posisi. Seret blok untuk memutar, atau klik blok lalu pakai tombol panah. Pilih <b>Penampang ⟂ σ2</b> untuk melihat pola X dan sudut 2θ di antara sesar.','Stereonet di panel kanan menampilkan orientasi yang sama dalam proyeksi luas-sama. Perhatikan bahwa lingkaran besar kedua sesar dan vein bertemu tepat di titik σ2. Itulah alasan geologi struktur menganggap arah σ2 penting untuk mencari ore shoot.'],
+ gloss:[['σ1, σ2, σ3','Tegasan utama terbesar, menengah, dan terkecil. Ketiganya saling tegak lurus. Pada kerak dangkal, salah satunya hampir selalu tegak.'],['σHmax','Arah tegasan mendatar terbesar. Penggeser azimut memutar seluruh medan tegasan terhadap utara.'],['Sesar konjugat','Sepasang sesar yang terbentuk bersamaan dengan arah slip berlawanan. Garis perpotongannya sejajar σ2.'],['Vein ekstensi','Retakan tarik yang terisi mineral. Bidangnya tegak lurus σ3.'],['Koefisien gesek dalam (μ)','Ukuran kekuatan geser batuan utuh. Makin besar μ, makin kecil sudut θ antara sesar dan σ1.'],['Ore shoot','Bagian tubuh bijih yang kadar atau ketebalannya lebih tinggi, umumnya memanjang ke satu arah tertentu.'],['Rasio tegasan φ','(σ2−σ3)/(σ1−σ3), antara 0 dan 1. Menentukan posisi σ2 di antara σ1 dan σ3.']],
+ limits:['Model ini mengandaikan batuan isotropik, tegasan seragam di seluruh blok, dan sesar yang baru terbentuk (bukan reaktivasi). Sesar digambar sebagai bidang tipis tanpa zona hancuran.','Di alam, perlapisan, foliasi, kontras reologi, dan struktur lama mengubah orientasi ini. Tekanan fluida menentukan apakah batuan pecah sebagai retakan tarik, hibrida, atau sesar. Topik itu dibahas di Tab 2, dan geometri sesar nyata di Tab 4.'],
+ help:'<p><b>1. Pilih rezim.</b> Normal, Geser, atau Naik di kiri atas blok. Ketiganya mengikuti model Anderson.</p><p><b>2. Putar dan perbesar.</b> Seret dengan tetikus atau satu jari. Tombol panah bekerja setelah blok diklik. Gunakan + dan − untuk zoom, dan tombol melingkar untuk tampilan awal.</p><p><b>3. Ganti sudut pandang.</b> 3D, Atas (peta), atau Penampang ⟂ σ2 yang memperlihatkan pola X.</p><p><b>4. Ubah parameter.</b> μ mengubah sudut θ; azimut memutar medan tegasan.</p><p><b>5. Baca titik pengamatan.</b> Klik label atau nomor 1–3. Stereonet dan tabel orientasi selalu mengikuti model.</p><p><b>6. Bahasa.</b> Tombol ID / EN di kanan atas.</p>'
+},
+en:{
+ kicker:'01 · Mechanical basics',title:'From stress to fractures',
+ lead:'Every point in the crust is squeezed along three mutually perpendicular directions: σ1 (greatest), σ2 (intermediate) and σ3 (least). Their orientation decides which fractures form, and those fractures are the pathways for ore-bearing fluids.',
+ regimes:[
+  d=>'<b>Normal regime:</b> σ1 is vertical. Faults dip about '+d+'° with down-dip slip; extension veins are vertical. Together with strike-slip, this is the most common setting for epithermal deposits. <button class="cite" data-ref="4">[4]</button>',
+  d=>'<b>Strike-slip regime:</b> σ2 is vertical. Faults are vertical with horizontal slip; extension veins are vertical too. The intersection line is vertical, so ore shoots tend to form steep pipes. <button class="cite" data-ref="4">[4]</button>',
+  d=>'<b>Thrust regime:</b> σ3 is vertical. Faults dip gently at about '+d+'°; extension veins are flat-lying and open only when fluid pressure exceeds the weight of the overlying rock. Rare in epithermal systems, common in deeper orogenic gold. <button class="cite" data-ref="4">[4]</button>'],
+ pins:[
+  ['Conjugate faults','Two faults, one stress field','In homogeneous rock, faults form in pairs. Each makes an angle θ with σ1, and σ1 bisects the acute angle between them. θ depends on the coefficient of internal friction μ: for μ of 0.5–1.0 it is roughly 23–32°. Move the μ slider to see the angle change. [3][4][8]'],
+  ['Extension veins','Fractures that open toward σ3','Tensile fractures open in the σ3 direction, so their plane is perpendicular to σ3 and contains σ1 and σ2. They open only when fluid pressure exceeds σ3 plus the tensile strength of the rock, which makes extension veins a direct record of high fluid pressure. [3][4][9]'],
+  ['Intersection ∥ σ2','A pointer to ore-shoot direction','Both faults and the extension veins intersect parallel to σ2, perpendicular to the fault slip direction. Structural permeability is highest along this line, so ore shoots are often elongate parallel to σ2: gently plunging on normal and thrust faults, steep on strike-slip faults. [3][4]']],
+ ev:['Anderson\'s model: a strong starting point, not the final answer','Anderson assumed that one principal stress is always vertical, because the Earth\'s surface cannot sustain shear. That gives three regimes: normal, strike-slip and thrust [6][7]. Rhys et al. use the model to assess structural setting and predict ore shoots in deposits with simple structural control [4].','Nature is rarely that tidy. Fault networks are often polymodal, with four or more orientations active at once [2][10]. Older faults may be reactivated. The stress ratio φ = (σ2−σ3)/(σ1−σ3) can rotate the slip direction on a single fault by up to 90° [5]. Ironically, these departures from the ideal model often create the most fractured and permeable zones, and those are where ore shoots tend to sit [4].'],
+ how:['How to read the block','Pick a regime at top left and watch how the faults and veins re-orient. Drag the block to rotate it, or click it and use the arrow keys. Choose <b>Section ⟂ σ2</b> to see the X pattern and the 2θ angle between the faults.','The stereonet in the right-hand panel shows the same orientations in equal-area projection. Notice that the great circles of both faults and the vein meet exactly at the σ2 point. That is why structural geologists treat the σ2 direction as important when hunting for ore shoots.'],
+ gloss:[['σ1, σ2, σ3','Greatest, intermediate and least principal stresses. They are mutually perpendicular; in the shallow crust one of them is almost always vertical.'],['σHmax','Direction of the greatest horizontal stress. The azimuth slider rotates the whole stress field relative to north.'],['Conjugate faults','A pair of faults that form together with opposite slip senses. Their intersection is parallel to σ2.'],['Extension vein','A mineral-filled tensile fracture. Its plane is perpendicular to σ3.'],['Coefficient of internal friction (μ)','A measure of the shear strength of intact rock. Higher μ means a smaller angle θ between faults and σ1.'],['Ore shoot','Part of an orebody with higher grade or thickness, usually elongate in one direction.'],['Stress ratio φ','(σ2−σ3)/(σ1−σ3), between 0 and 1. It sets where σ2 sits between σ1 and σ3.']],
+ limits:['The model assumes isotropic rock, a uniform stress field across the block and newly formed faults (not reactivation). Faults are drawn as thin planes without damage zones.','In nature, bedding, foliation, rheological contrasts and older structures modify these orientations. Fluid pressure decides whether rock fails as tensile fractures, hybrid fractures or faults. That is the topic of Tab 2; real fault geometry follows in Tab 4.'],
+ help:'<p><b>1. Choose a regime.</b> Normal, Strike-slip or Thrust at the top left of the block. All three follow Anderson\'s model.</p><p><b>2. Rotate and zoom.</b> Drag with the mouse or one finger. Arrow keys work once the block is clicked. Use + and − to zoom, and the circular arrow for the starting view.</p><p><b>3. Change viewpoint.</b> 3-D, Top (map) or Section ⟂ σ2, which shows the X pattern.</p><p><b>4. Change parameters.</b> μ changes the angle θ; azimuth rotates the stress field.</p><p><b>5. Read the observation points.</b> Click a label or number 1–3. The stereonet and orientation table always follow the model.</p><p><b>6. Language.</b> ID / EN buttons at top right.</p>'
+}};
+
+/* ============ STATE ============ */
+let lang='id';
+try{const q=new URLSearchParams(location.search).get('lang');const s=localStorage.getItem('atlasLang');lang=(q==='en'||q==='id')?q:(s==='en'?'en':'id')}catch(e){}
+let regime=0,view=0,camT=-0.62,camP=0.5,zoom=1,mu=0.6,azi=0,point=0;
+const show=[true,true,true,true];
+const t=k=>TX[lang][k],c1=()=>C1[lang];
+
+/* ============ VECTOR MATH ============ */
+const {sin,cos,atan,atan2,asin,acos,sqrt,abs,min,max,PI,round}=Math;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>{const l=sqrt(dot(a,a))||1;return mul(a,1/l)};
+const deg=r=>r*180/PI,rad=d=>d*PI/180;
+const B=[1.3,1.3,0.9];
+
+function axes(){
+ const a=rad(azi),h1=[sin(a),cos(a),0],h2=[cos(a),-sin(a),0],v=[0,0,1];
+ return regime===0?[v,h1,h2]:regime===1?[h1,v,h2]:[h1,h2,v];
+}
+const theta=()=>0.5*atan(1/mu);
+
+function model(){
+ const [s1,s2,s3]=axes(),th=theta();
+ const fA=add(mul(s1,cos(th)),mul(s3,sin(th))),fB=add(mul(s1,cos(th)),mul(s3,-sin(th)));
+ const nA=nrm(crs(s2,fA)),nB=nrm(crs(s2,fB));
+ const veins=[-1,0,1].map(k=>({n:s3,d:k*0.62,k}));
+ return {s1,s2,s3,th,fA,fB,nA,nB,veins};
+}
+function planeOri(n){let u=n[2]<0?mul(n,-1):n;const dip=deg(acos(min(1,u[2])));let dd=(deg(atan2(u[0],u[1]))+360)%360;return [dip,dip<0.5?null:dd]}
+function lineOri(v){let w=v[2]>0?mul(v,-1):v;const pl=deg(asin(min(1,-w[2])));let tr=(deg(atan2(w[0],w[1]))+360)%360;if(abs(w[0])<1e-9&&abs(w[1])<1e-9)tr=null;return [pl,tr]}
+const f3=x=>String(round(x)).padStart(3,'0');
+const fmtP=n=>{const [d,dd]=planeOri(n);return round(d)+'° → '+(dd===null?'—':f3(dd)+'°')};
+const fmtL=v=>{const [p,tr]=lineOri(v);return round(p)+'° → '+(tr===null||p>89.5?'—':f3(tr)+'°')};
+
+/* box geometry */
+const corners=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])corners.push([x*B[0],y*B[1],z*B[2]]);
+const edges=[];for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){let d=0;for(let k=0;k<3;k++)if(corners[i][k]!==corners[j][k])d++;if(d===1)edges.push([i,j])}
+const faces=[];for(let k=0;k<3;k++)for(const s of[-1,1]){const n=[0,0,0];n[k]=s;const pts=corners.filter(c=>c[k]===s*B[k]);const cc=mul(pts.reduce((a,b)=>add(a,b),[0,0,0]),.25);faces.push({n,pts:sortPoly(pts,n,cc)})}
+function sortPoly(pts,n,c){const u=nrm(abs(n[2])<.9?crs(n,[0,0,1]):crs(n,[1,0,0])),v=crs(n,u);return pts.slice().sort((p,q)=>atan2(dot(sub(p,c),v),dot(sub(p,c),u))-atan2(dot(sub(q,c),v),dot(sub(q,c),u)))}
+function clipPlane(n,d){
+ const out=[];for(const [i,j] of edges){const a=corners[i],b=corners[j],fa=dot(n,a)-d,fb=dot(n,b)-d;
+  if(abs(fa)<1e-9)out.push(a);else if(fa*fb<0)out.push(add(a,mul(sub(b,a),fa/(fa-fb))));}
+ const uniq=[];for(const p of out)if(!uniq.some(q=>abs(q[0]-p[0])+abs(q[1]-p[1])+abs(q[2]-p[2])<1e-6))uniq.push(p);
+ if(uniq.length<3)return null;const c=mul(uniq.reduce((a,b)=>add(a,b),[0,0,0]),1/uniq.length);return sortPoly(uniq,n,c);
+}
+function segBox(dir){let tm=1e9;for(let k=0;k<3;k++)if(abs(dir[k])>1e-9)tm=min(tm,B[k]/abs(dir[k]));return tm}
+
+/* BSP for correct translucent ordering */
+function split(poly,n,d){const F=[],Bk=[];const pts=poly.pts,L=pts.length;
+ for(let i=0;i<L;i++){const a=pts[i],b=pts[(i+1)%L],fa=dot(n,a)-d,fb=dot(n,b)-d;
+  if(fa>=-1e-7)F.push(a);if(fa<=1e-7)Bk.push(a);
+  if((fa>1e-7&&fb<-1e-7)||(fa<-1e-7&&fb>1e-7)){const p=add(a,mul(sub(b,a),fa/(fa-fb)));F.push(p);Bk.push(p)}}
+ return [F.length>=3?{...poly,pts:F}:null,Bk.length>=3?{...poly,pts:Bk}:null]}
+function bsp(list){if(!list.length)return null;const [h,...rest]=list,node={n:h.n,d:h.d,polys:[h],f:[],b:[]};
+ for(const p of rest){let s=0,pos=0,neg=0;for(const q of p.pts){const v=dot(h.n,q)-h.d;if(v>1e-7)pos++;else if(v<-1e-7)neg++}
+  if(!pos&&!neg)node.polys.push(p);else if(!neg)node.f.push(p);else if(!pos)node.b.push(p);else{const [a,b]=split(p,h.n,h.d);if(a)node.f.push(a);if(b)node.b.push(b)}}
+ node.F=bsp(node.f);node.Bn=bsp(node.b);return node}
+function walk(node,c,cb){if(!node)return;if(dot(node.n,c)>0){walk(node.Bn,c,cb);node.polys.forEach(cb);walk(node.F,c,cb)}else{walk(node.F,c,cb);node.polys.forEach(cb);walk(node.Bn,c,cb)}}
+
+/* ============ CAMERA ============ */
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,F=1,cx=0,cy=0,R=[1,0,0],U=[0,0,1],Cv=[0,-1,0];
+function setCam(){
+ if(view===1){camP=PI/2}
+ else if(view===2){const s2=axes()[1];if(abs(s2[2])>.9){camP=PI/2;camT=0}else{camP=0.0001;camT=atan2(s2[0],-s2[1])}}
+}
+function basis(){Cv=[cos(camP)*sin(camT),-cos(camP)*cos(camT),sin(camP)];R=[cos(camT),sin(camT),0];U=crs(Cv,R)}
+const proj=p=>[cx+F*dot(p,R),cy-F*dot(p,U),dot(p,Cv)];
+
+/* ============ DRAW ============ */
+const COL={s1:'#d23c3c',s2:'#e39410',s3:'#2b76c6',fa:[19,129,122],fb:[91,85,182],vein:[244,236,214],gold:'#e8ad06'};
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+function shade(c,n,k=1){const L=nrm([-.45,-.35,.82]);const b=(.72+.28*abs(dot(n,L)))*k;return [min(255,round(c[0]*b)),min(255,round(c[1]*b)),min(255,round(c[2]*b))]}
+function poly(pts,fill,stroke,lw=1){ctx.beginPath();pts.forEach((p,i)=>{const q=proj(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function line3(a,b,col,w,dash){const p=proj(a),q=proj(b);ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.restore()}
+function arrow2(p,q,col,w,head){const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0]-ux*head*.8,q[1]-uy*head*.8);ctx.stroke();ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-ux*head-uy*head*.55,q[1]-uy*head+ux*head*.55);ctx.lineTo(q[0]-ux*head+uy*head*.55,q[1]-uy*head-ux*head*.55);ctx.closePath();ctx.fill();ctx.restore()}
+function text2(s,x,y,col,size=13,bold=700,halo=true){ctx.save();ctx.font=bold+' '+size*dpr+'px Segoe UI,system-ui,Arial';ctx.textAlign='center';ctx.textBaseline='middle';if(halo){ctx.lineWidth=4*dpr;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.strokeText(s,x,y)}ctx.fillStyle=col;ctx.fillText(s,x,y);ctx.restore()}
+
+function stressArrows(M){
+ const mags=[1,.6,.3],cols=[COL.s1,COL.s2,COL.s3],names=['σ1','σ2','σ3'],out=[];
+ [M.s1,M.s2,M.s3].forEach((ax,i)=>{const ext=abs(ax[0])*B[0]+abs(ax[1])*B[1]+abs(ax[2])*B[2];const L=.25+.5*mags[i];
+  for(const s of[1,-1]){const tip=mul(ax,s*(ext+.12)),tail=mul(ax,s*(ext+.12+L));out.push({tip,tail,col:cols[i],w:2+5*mags[i],name:names[i],depth:dot(mul(add(tip,tail),.5),Cv),s})}});
+ return out}
+
+function draw(){
+ const r=$('viewport').getBoundingClientRect();dpr=min(2,window.devicePixelRatio||1);
+ const w=round(r.width*dpr),h=round(r.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ W=w;H=h;basis();const M=model();const arrows=show[3]?stressArrows(M):[];
+ /* fit */
+ cx=0;cy=0;F=1;const pts=corners.concat(arrows.map(a=>a.tail));let xs=pts.map(p=>dot(p,R)),ys=pts.map(p=>dot(p,U));
+ const x0=min(...xs),x1=max(...xs),y0=min(...ys),y1=max(...ys);const tb=document.querySelector('.topbar').offsetHeight;const mx=(r.width<600?26:60)*dpr,mtop=(tb+30)*dpr,mbot=46*dpr;
+ F=min((W-2*mx)/(x1-x0),(H-mtop-mbot)/(y1-y0))*zoom;cx=W/2-F*(x0+x1)/2;cy=mtop+(H-mtop-mbot)/2+F*(y0+y1)/2;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+ /* shadow */
+ if(view!==2){ctx.save();ctx.shadowColor='rgba(20,50,60,.28)';ctx.shadowBlur=22*dpr;ctx.shadowOffsetY=14*dpr;const bot=faces.find(f=>f.n[2]===-1);poly(bot.pts,'#5c6e72');ctx.restore()}
+ /* far arrows */
+ arrows.filter(a=>a.depth<0).forEach(a=>drawArrow(a));
+ /* back faces */
+ faces.forEach(f=>{if(dot(f.n,Cv)<0){const c=shade([214,209,196],f.n,.95);poly(f.pts,rgba(c,1),'rgba(70,80,80,.35)',1*dpr)}});
+ /* internal planes via BSP */
+ const list=[];
+ if(show[0]){[[M.nA,COL.fa,'A'],[M.nB,COL.fb,'B']].forEach(([n,c,id])=>{const p=clipPlane(n,0);if(p)list.push({n,d:0,pts:p,c,kind:'fault',id})})}
+ if(show[1]){M.veins.forEach(v=>{const p=clipPlane(v.n,v.d);if(p)list.push({n:v.n,d:v.d,pts:p,c:COL.vein,kind:'vein',k:v.k})})}
+ const tree=bsp(list);
+ walk(tree,Cv,pl=>{const hl=(point===0&&pl.kind==='fault'&&pl.id==='A')||(point===1&&pl.kind==='vein'&&pl.k===1);
+  const edge=abs(dot(pl.n,Cv))<.06;
+  if(edge){poly(pl.pts,null,pl.kind==='fault'?rgba(pl.c.map(x=>x*.8|0),1):'rgba(170,140,70,1)',(pl.kind==='fault'?(hl?6:4.5):(hl?4:3))*dpr);return}
+  if(pl.kind==='fault'){const c=shade(pl.c,pl.n);poly(pl.pts,rgba(c,hl?.66:.46),rgba(pl.c.map(x=>x*.6|0),.9),(hl?2.2:1.2)*dpr)}
+  else{const c=shade(pl.c,pl.n,1.02);poly(pl.pts,rgba(c,hl?.92:.72),hl?'rgba(120,96,30,.95)':'rgba(150,130,80,.75)',(hl?2:1)*dpr)}});
+ /* sigma1 reference + angle arc */
+ if(show[0]){const e1=segBox(M.s1)*.97;line3(mul(M.s1,-e1),mul(M.s1,e1),'rgba(210,60,60,.75)',1.4*dpr,[6*dpr,5*dpr]);
+  const arcOK=abs(dot(M.s2,Cv))>.25;const rr=.62;if(arcOK)for(const sg of[1,-1]){const pts=[];for(let i=0;i<=24;i++){const a=M.th*i/24*sg;pts.push(add(mul(M.s1,rr*cos(a)),mul(M.s3,rr*sin(a))))}
+   ctx.save();ctx.strokeStyle='#7a2b2b';ctx.lineWidth=1.6*dpr;ctx.beginPath();pts.forEach((p,i)=>{const q=proj(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();ctx.restore()}
+  const mid=proj(add(mul(M.s1,.8*cos(M.th/2)),mul(M.s3,.8*sin(M.th/2))));if(arcOK)text2('θ='+round(deg(M.th))+'°',mid[0],mid[1],'#7a2b2b',12);
+  /* slip arrows */
+  [[M.nA,M.fA,COL.fa],[M.nB,M.fB,COL.fb]].forEach(([n,f,c])=>{let s=nrm(crs(n,M.s2));if(dot(M.s1,n)*dot(M.s1,s)>0)s=mul(s,-1);
+   const p0=add(mul(f,.62),mul(M.s2,-.55));for(const sg of[1,-1]){const base=add(p0,mul(n,.06*sg)),a=proj(add(base,mul(s,-.2*sg))),b=proj(add(base,mul(s,.2*sg)));arrow2(a,b,rgba(c.map(x=>x*.55|0),1),2*dpr,7*dpr)}});
+ }
+ /* intersection line */
+ if(show[2]){const e=segBox(M.s2)*.98,a=mul(M.s2,-e),b=mul(M.s2,e);line3(a,b,'rgba(255,255,255,.9)',(point===2?9:7)*dpr);line3(a,b,COL.gold,(point===2?5.5:4)*dpr);
+  const q=proj(mul(M.s2,e*1.0));}
+ /* front faces */
+ faces.forEach(f=>{if(dot(f.n,Cv)>=0){const c=shade([226,222,210],f.n);poly(f.pts,rgba(c,.13),'rgba(40,60,64,.75)',1.4*dpr)}});
+ /* near arrows */
+ arrows.filter(a=>a.depth>=0).forEach(a=>drawArrow(a));
+ drawPins(M);drawStereo(M);readout(M);
+}
+function drawArrow(a){if(abs(dot(nrm(a.tip),Cv))>.96)return;const p=proj(a.tail),q=proj(a.tip);arrow2(p,q,a.col,a.w*dpr,(8+a.w*1.6)*dpr);if(a.s>0){const l=proj(add(a.tail,mul(nrm(a.tail),.14)));text2(a.name,l[0],l[1],a.col,15)}}
+
+/* ============ PINS ============ */
+const pinsEl=$('pins'),overlay=$('overlay');
+function buildPins(){pinsEl.innerHTML=c1().pins.map((p,i)=>'<button class="pin" data-p="'+i+'"><b>'+(i+1)+'</b>'+p[0]+'</button>').join('');
+ pinsEl.querySelectorAll('.pin').forEach(b=>b.onclick=()=>choose(+b.dataset.p));
+ $('nums').innerHTML=c1().pins.map((p,i)=>'<button data-p="'+i+'" aria-label="'+p[0]+'">'+(i+1)+'</button>').join('');
+ $('nums').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.p));}
+function anchors(M){return[add(mul(M.fA,.78),mul(M.s2,.62)),add(add(mul(M.s3,.62),mul(M.s1,.35)),mul(M.s2,-.45)),mul(M.s2,segBox(M.s2)*.8)]}
+function drawPins(M){
+ const r=$('viewport').getBoundingClientRect(),w=r.width,h=r.height,an=anchors(M).map(p=>proj(p).map(v=>v/dpr));
+ const boxes=[],lines=[];const vis=[show[0],show[1],show[2]];
+ pinsEl.querySelectorAll('.pin').forEach((el,i)=>{el.classList.toggle('sel',i===point);el.style.display=vis[i]?'':'none';if(!vis[i])return;
+  const [x,y]=an[i],bw=el.offsetWidth,bh=el.offsetHeight;let best=1e9,pos=[0,0];
+  const cands=[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1.3],[0,1.3],[-1.4,0],[1.4,0]];
+  for(const [dx,dy] of cands)for(const dist of[70,105,140]){let l=x+dx*dist-bw/2,tp=y+dy*dist*.7-bh/2;l=max(6,min(w-bw-6,l));tp=max(document.querySelector('.topbar').offsetHeight+18,min(h-bh-36,tp));
+   let cost=Math.hypot(l+bw/2-x,tp+bh/2-y)*.3;for(const b of boxes)if(l<b[2]+6&&l+bw+6>b[0]&&tp<b[3]+6&&tp+bh+6>b[1])cost+=5000;for(const a of an)if(a[0]>l-6&&a[0]<l+bw+6&&a[1]>tp-6&&a[1]<tp+bh+6)cost+=800;
+   if(l+bw>w-60&&tp+bh>h-140)cost+=400;if(cost<best){best=cost;pos=[l,tp]}}
+  boxes.push([pos[0],pos[1],pos[0]+bw,pos[1]+bh]);el.style.left=pos[0]+'px';el.style.top=pos[1]+'px';
+  const ax=max(pos[0]+10,min(pos[0]+bw-10,x)),ay=max(pos[1]+8,min(pos[1]+bh-8,y)),ink=i===point?'#1d4e5f':'#33474d';
+  lines.push('<path d="M'+x+' '+y+'L'+ax+' '+ay+'" stroke="#fff" stroke-width="3.2"/><path d="M'+x+' '+y+'L'+ax+' '+ay+'" stroke="'+ink+'" stroke-width="1.4"/><circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+ink+'" stroke="#fff" stroke-width="2"/>'+(i===point?'<circle cx="'+x+'" cy="'+y+'" r="9" fill="none" stroke="#ffcf5a" stroke-width="2"/>':''))});
+ overlay.innerHTML=lines.join('');
+}
+function choose(i){point=i;const p=c1().pins[i];$('pinTitle').textContent=p[1];$('pinText').innerHTML=citeify(p[2]);
+ $('nums').querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});draw()}
+
+/* ============ STEREONET ============ */
+const st=$('stereo'),sx=st.getContext('2d');
+function drawStereo(M){
+ const css=st.getBoundingClientRect().width||150,d=min(2,window.devicePixelRatio||1);st.width=css*d;st.height=css*d;const c=css*d/2,Rr=c-8*d;
+ sx.clearRect(0,0,st.width,st.height);sx.fillStyle='#fff';sx.beginPath();sx.arc(c,c,Rr,0,2*PI);sx.fill();sx.strokeStyle='#4f6469';sx.lineWidth=1.2*d;sx.stroke();
+ sx.beginPath();sx.moveTo(c,c-Rr-5*d);sx.lineTo(c,c-Rr+3*d);sx.stroke();sx.fillStyle='#4f6469';sx.font='700 '+9*d+'px Segoe UI,Arial';sx.textAlign='center';sx.fillText('N',c,c-Rr-1*d+0);
+ sx.strokeStyle='#e3e8e8';sx.lineWidth=.8*d;sx.beginPath();sx.moveTo(c-Rr,c);sx.lineTo(c+Rr,c);sx.moveTo(c,c-Rr);sx.lineTo(c,c+Rr);sx.stroke();
+ const pt=v=>{let w=v[2]>0?mul(v,-1):v;const pl=asin(min(1,-w[2])),tr=atan2(w[0],w[1]),r=sqrt(2)*sin((PI/2-pl)/2);return [c+Rr*r*sin(tr),c-Rr*r*cos(tr)]};
+ const gc=(n,col,w,dash)=>{let a=crs(n,[0,0,1]);if(sqrt(dot(a,a))<1e-6){sx.strokeStyle=col;sx.lineWidth=w*d;sx.setLineDash(dash||[]);sx.beginPath();sx.arc(c,c,Rr,0,2*PI);sx.stroke();sx.setLineDash([]);return}
+  a=nrm(a);let b=crs(n,a);if(b[2]>0)b=mul(b,-1);b=nrm(b);sx.strokeStyle=col;sx.lineWidth=w*d;sx.setLineDash(dash||[]);sx.beginPath();for(let i=0;i<=90;i++){const tt=PI*i/90,v=add(mul(a,cos(tt)),mul(b,sin(tt))),q=pt(v);i?sx.lineTo(q[0],q[1]):sx.moveTo(q[0],q[1])}sx.stroke();sx.setLineDash([])};
+ if(show[1])gc(M.s3,'#a08a4a',1.6,[4*d,3*d]);
+ if(show[0]){gc(M.nA,'rgb(19,129,122)',2);gc(M.nB,'rgb(91,85,182)',2)}
+ const mark=(v,col,shape)=>{const [x,y]=pt(v),s=5*d;sx.fillStyle=col;sx.strokeStyle='#fff';sx.lineWidth=1.4*d;sx.beginPath();if(shape===0)sx.arc(x,y,s,0,2*PI);else if(shape===1){sx.moveTo(x,y-s*1.2);sx.lineTo(x+s*1.1,y+s*.8);sx.lineTo(x-s*1.1,y+s*.8);sx.closePath()}else sx.rect(x-s*.9,y-s*.9,s*1.8,s*1.8);sx.fill();sx.stroke()};
+ if(show[2]){const [x,y]=pt(M.s2);sx.strokeStyle=COL.gold;sx.lineWidth=2.4*d;sx.beginPath();sx.arc(x,y,9*d,0,2*PI);sx.stroke()}
+ mark(M.s1,COL.s1,0);mark(M.s2,COL.s2,1);mark(M.s3,COL.s3,2);
+}
+function readout(M){
+ const rows=[['rgb(19,129,122)',t('faultA'),fmtP(M.nA)],['rgb(91,85,182)',t('faultB'),fmtP(M.nB)],['#d8c79a',t('vein'),fmtP(M.s3)],[COL.gold,t('inter')+' (σ2)',fmtL(M.s2)],[COL.s1,'σ1',fmtL(M.s1)],[COL.s3,'σ3',fmtL(M.s3)]];
+ $('readout').innerHTML=rows.map(r=>'<tr><td><i style="background:'+r[0]+'"></i>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join('');
+ const dipF=round(deg(regime===0?PI/2-M.th:M.th));$('regimeNote').innerHTML=c1().regimes[regime](dipF);
+}
+
+/* ============ UI BUILD ============ */
+function citeify(s){return s.replace(/\[(\d+)\]/g,'<button class="cite" data-ref="$1">[$1]</button>')}
+function buildNav(){$('nav').innerHTML=TABS.map((tb,i)=>'<button '+(tb.live?'class="active" aria-current="page"':'disabled')+'><span class="n">0'+(i+1)+'</span>'+tb.id[lang==='id'?0:1]+(tb.live?'':' <span class="soon">'+t('soon')+'</span>')+'</button>').join('')}
+function buildSeg(){
+ const rg=$('regimes');rg.querySelectorAll('button').forEach(b=>b.remove());t('regimes').forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.className=i===regime?'on':'';b.setAttribute('aria-pressed',i===regime);b.onclick=()=>{regime=i;if(view===2)setCam();buildSeg();draw()};rg.appendChild(b)});
+ const vw=$('views');vw.innerHTML='';const ic=['cube','map','cross'];t('views').forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=icon(ic[i])+s;b.className=i===view?'on':'';b.setAttribute('aria-pressed',i===view);b.onclick=()=>setView(i);vw.appendChild(b)});
+ $('hint').innerHTML=icon(view===0?'move':view===1?'map':'cross')+t(view===0?'hint3d':view===1?'hintTop':'hintSec');
+}
+function buildLayers(){const el=$('layers');el.querySelectorAll('.chip').forEach(b=>b.remove());const sw=['linear-gradient(90deg,#13817a 50%,#5b55b6 50%)','#efe6cf','#e8ad06','linear-gradient(90deg,#d23c3c 33%,#e39410 33% 66%,#2b76c6 66%)'];
+ t('layerNames').forEach((s,i)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',show[i]);b.innerHTML='<i style="background:'+sw[i]+';border:1px solid #9aa'+'"></i>'+s;b.onclick=()=>{show[i]=!show[i];b.setAttribute('aria-pressed',show[i]);draw()};el.appendChild(b)})}
+function setView(i){view=i;if(i===0){camT=-0.62;camP=0.5}setCam();buildSeg();draw()}
+function applyLang(){
+ document.documentElement.lang=lang;document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-ta]').forEach(e=>{e.setAttribute('aria-label',t(e.dataset.ta));e.title=t(e.dataset.ta)});
+ document.title=(lang==='id'?'Atlas Struktur Geologi & Mineralisasi':'Structural Geology & Mineralization Atlas');
+ canvas.setAttribute('aria-label',lang==='id'?'Blok 3D tegasan dan retakan. Seret atau pakai tombol panah untuk memutar.':'3-D block of stress and fractures. Drag or use arrow keys to rotate.');
+ const C=c1();$('tabKicker').textContent=C.kicker;$('tabTitle').textContent=C.title;$('tabLead').textContent=C.lead;
+ $('evidence').innerHTML='<div class="kicker">'+(lang==='id'?'Bukti dari literatur':'Evidence from the literature')+'</div><h3>'+C.ev[0]+'</h3>'+C.ev.slice(1).map(p=>'<p>'+citeify(p)+'</p>').join('');
+ $('howto').innerHTML='<div class="kicker">'+(lang==='id'?'Cara membaca visual':'Reading the visual')+'</div><h3>'+C.how[0]+'</h3>'+C.how.slice(1).map(p=>'<p>'+p+'</p>').join('');
+ $('gloss').innerHTML=C.gloss.map(g=>'<dt>'+g[0]+'</dt><dd>'+g[1]+'</dd>').join('');
+ $('limits').innerHTML=C.limits.map(p=>'<p>'+p+'</p>').join('');
+ $('refList').innerHTML=REFS.map((r,i)=>'<li id="ref'+(i+1)+'"><strong>'+r.a+'</strong>. '+(r.u?'<a href="'+r.u+'" target="_blank" rel="noopener noreferrer">'+r.t+' ↗</a>':'<em>'+r.t+'</em>')+'. '+r.s+'<span class="tag '+(r.main?'main':'sup')+'">'+t(r.main?'main':'sup')+'</span></li>').join('');
+ $('nextBtn').innerHTML=t('next')+icon('right');
+ buildNav();buildSeg();buildLayers();buildPins();choose(point);
+ $('muOut').textContent='μ='+mu.toFixed(2)+' · θ='+round(deg(theta()))+'°';$('aziOut').textContent=f3(azi)+'°';
+ try{localStorage.setItem('atlasLang',lang)}catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;applyLang()});
+
+/* modal & refs */
+function popup(title,html){$('mTitle').textContent=title;$('mBody').innerHTML=html;$('modal').showModal();$('modal').scrollTop=0}
+$('mClose').onclick=()=>$('modal').close();
+function showRef(n){const r=REFS[n-1];if(!r)return;popup(t('refs')+' ['+n+']','<p><strong>'+r.a+'</strong></p><p>'+(r.u?'<a href="'+r.u+'" target="_blank" rel="noopener noreferrer">'+r.t+' ↗</a>':'<em>'+r.t+'</em>')+'</p><p class="small">'+r.s+'</p><p><a href="#ref'+n+'" id="jump">'+(lang==='id'?'Lihat di daftar referensi':'See in reference list')+'</a></p>');
+ $('jump').onclick=e=>{e.preventDefault();$('modal').close();$('refs').open=true;document.querySelectorAll('#refList li').forEach(l=>l.classList.remove('hl'));const li=$('ref'+n);li.classList.add('hl');li.scrollIntoView({behavior:'smooth',block:'center'})}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ref]');if(b)showRef(+b.dataset.ref)});
+$('helpBtn').onclick=()=>popup(t('help'),c1().help);
+$('refBtn').onclick=()=>{$('refs').open=true;$('refs').scrollIntoView({behavior:'smooth'})};
+
+/* controls */
+$('mu').oninput=e=>{mu=+e.target.value;$('muOut').textContent='μ='+mu.toFixed(2)+' · θ='+round(deg(theta()))+'°';draw()};
+$('azi').oninput=e=>{azi=+e.target.value;$('aziOut').textContent=f3(azi)+'°';if(view===2)setCam();draw()};
+$('zin').onclick=()=>{zoom=min(2.2,zoom*1.15);draw()};$('zout').onclick=()=>{zoom=max(.6,zoom/1.15);draw()};
+$('reset').onclick=()=>{zoom=1;setView(0)};
+let drag=null;
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];rot(-dx*.008,dy*.007)};
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+function rot(a,b){if(view!==0){view=0;buildSeg()}camT+=a;camP=max(-.15,min(PI/2-.001,camP+b));draw()}
+canvas.onkeydown=e=>{const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();rot(k==='ArrowLeft'?.12:k==='ArrowRight'?-.12:0,k==='ArrowUp'?.08:k==='ArrowDown'?-.08:0)}if(k==='+')$('zin').click();if(k==='-')$('zout').click()};
+
+applyLang();
+new ResizeObserver(()=>draw()).observe($('viewport'));
+})();
+</script>
+</body>
+</html>
